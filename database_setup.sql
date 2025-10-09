@@ -76,7 +76,7 @@ CREATE TABLE elections (
 
 -- Insert default admin
 INSERT INTO admins (username, password, full_name) VALUES
-('admin', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'System Administrator');
+('admin', 'password', 'System Administrator');
 
 -- Insert election types
 INSERT INTO election_types (name, description) VALUES
@@ -85,11 +85,11 @@ INSERT INTO election_types (name, description) VALUES
 
 -- Insert sample users
 INSERT INTO users (matric_number, full_name, email, password, department, level) VALUES
-('CSC/2020/001', 'John Doe', 'john@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Computer Science', '300'),
-('CSC/2020/002', 'Jane Smith', 'jane@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Computer Science', '300'),
-('CSC/2020/003', 'Mike Johnson', 'mike@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Computer Science', '300'),
-('ENG/2020/001', 'Sarah Connor', 'sarah@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Engineering', '300'),
-('MED/2020/001', 'David Lee', 'david@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Medicine', '400');
+('CSC/2020/001', 'John Doe', 'john@example.com', 'password', 'Computer Science', '300'),
+('CSC/2020/002', 'Jane Smith', 'jane@example.com', 'password', 'Computer Science', '300'),
+('CSC/2020/003', 'Mike Johnson', 'mike@example.com', 'password', 'Computer Science', '300'),
+('ENG/2020/001', 'Sarah Connor', 'sarah@example.com', 'password', 'Engineering', '300'),
+('MED/2020/001', 'David Lee', 'david@example.com', 'password', 'Medicine', '400');
 
 -- Insert SUG candidates
 INSERT INTO candidates (full_name, position, election_type_id, department, manifesto, photo) VALUES

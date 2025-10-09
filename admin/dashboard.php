@@ -22,7 +22,8 @@ $statsQuery = "SELECT
     (SELECT SUM(vote_count) FROM candidates) as total_votes";
 $statsStmt = $conn->prepare($statsQuery);
 $statsStmt->execute();
-$stats = $statsStmt->fetch(PDO::FETCH_ASSOC);
+$result = $statsStmt->get_result();
+$stats = $result->fetch_assoc();
 
 // Get recent votes with election type
 $recentVotesQuery = "SELECT u.full_name, u.matric_number, v.voted_at, et.name as election_type
@@ -33,7 +34,8 @@ $recentVotesQuery = "SELECT u.full_name, u.matric_number, v.voted_at, et.name as
                      LIMIT 10";
 $recentVotesStmt = $conn->prepare($recentVotesQuery);
 $recentVotesStmt->execute();
-$recentVotes = $recentVotesStmt->fetchAll(PDO::FETCH_ASSOC);
+$result = $recentVotesStmt->get_result();
+$recentVotes = $result->fetch_all(MYSQLI_ASSOC);
 
 // Get candidates with vote counts and election type
 $candidatesQuery = "SELECT c.*, et.name as election_type FROM candidates c
@@ -41,7 +43,15 @@ $candidatesQuery = "SELECT c.*, et.name as election_type FROM candidates c
                     ORDER BY c.election_type_id, c.position, c.vote_count DESC";
 $candidatesStmt = $conn->prepare($candidatesQuery);
 $candidatesStmt->execute();
-$candidates = $candidatesStmt->fetchAll(PDO::FETCH_ASSOC);
+$result = $candidatesStmt->get_result();
+$candidates = $result->fetch_all(MYSQLI_ASSOC);
+
+
+$usersQuery = "SELECT * FROM users ORDER BY `department`, `level`, `full_name` DESC";
+$usersStmt = $conn->prepare($usersQuery);
+$usersStmt->execute();
+$result = $usersStmt->get_result();
+$users = $result->fetch_all(MYSQLI_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -245,10 +255,10 @@ $candidates = $candidatesStmt->fetchAll(PDO::FETCH_ASSOC);
                     <h3 class="text-lg font-semibold text-gray-800">
                         <i class="fas fa-users mr-2 text-purple-600"></i>Manage Candidates
                     </h3>
-                    <button onclick="showAddCandidateForm()"
+                    <a href="add_candidate.php"
                             class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition duration-200">
                         <i class="fas fa-plus mr-2"></i>Add Candidate
-                    </button>
+                    </a>
                 </div>
 
                 <div class="overflow-x-auto">
@@ -307,8 +317,64 @@ $candidates = $candidatesStmt->fetchAll(PDO::FETCH_ASSOC);
         <!-- Other tabs content (voters, results) would go here -->
         <div id="content-voters" class="tab-content hidden">
             <div class="bg-white rounded-xl shadow-lg p-6">
-                <h3 class="text-lg font-semibold text-gray-800 mb-4">Voter Management</h3>
-                <p class="text-gray-600">Voter management features coming soon...</p>
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        <i class="fas fa-users mr-2 text-purple-600"></i>Manage Voters
+                    </h3>
+                    <a href="add_user.php"
+                            class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                        <i class="fas fa-plus mr-2"></i>Add User
+                    </a>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full table-auto">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mattric NO.</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Level</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <?php foreach ($users as $user): ?>
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            
+                                            <div class="">
+                                                <div class="text-sm font-medium text-gray-900"><?php echo htmlspecialchars($user['full_name']); ?></div>
+                                                <div class="text-xs text-gray-500"><?php echo htmlspecialchars($user['manifesto']); ?></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <?php echo htmlspecialchars($user['matric_number']); ?>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ">
+                                            <?php echo $user['email']; ?>
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <?php echo $user['department'] ? htmlspecialchars($user['department']) : 'N/A'; ?>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                            <?php echo $user['level']; ?>
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <button class="text-red-600 hover:text-red-900">Delete</button>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -354,9 +420,6 @@ $candidates = $candidatesStmt->fetchAll(PDO::FETCH_ASSOC);
             activeTab.classList.add('border-purple-500', 'text-purple-600');
         }
 
-        function showAddCandidateForm() {
-            alert('Add candidate functionality would be implemented here.');
-        }
     </script>
 </body>
 </html>

@@ -15,7 +15,8 @@ $conn = $database->getConnection();
 $electionTypesQuery = "SELECT * FROM election_types WHERE is_active = 1";
 $electionTypesStmt = $conn->prepare($electionTypesQuery);
 $electionTypesStmt->execute();
-$electionTypes = $electionTypesStmt->fetchAll(PDO::FETCH_ASSOC);
+$result = $electionTypesStmt->get_result();
+$electionTypes = $result->fetch_all(MYSQLI_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -163,10 +164,10 @@ $electionTypes = $electionTypesStmt->fetchAll(PDO::FETCH_ASSOC);
 
                 <!-- Quick Actions -->
                 <div class="mt-6 flex flex-wrap gap-4">
-                    <a href="results.php"
+                    <!-- <a href="results.php"
                        class="inline-flex items-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-200">
                         <i class="fas fa-chart-line mr-2"></i>View All Results
-                    </a>
+                    </a> -->
 
                     <?php if (!$auth->hasVoted('sug') && !$auth->hasVoted('departmental')): ?>
                         <div class="inline-flex items-center text-gray-600 text-sm">

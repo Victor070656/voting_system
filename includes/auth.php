@@ -1,7 +1,7 @@
 <?php
 session_start();
-require_once 'config/database.php';
-require_once 'security.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/security.php';
 
 class Auth {
     private $conn;
@@ -26,16 +26,17 @@ class Auth {
         }
 
         try {
-            $query = "SELECT id, matric_number, full_name, email, department, level, has_voted_sug, has_voted_departmental FROM users WHERE matric_number = :matric_number";
+            $query = "SELECT id, matric_number, full_name, email, department, level, has_voted_sug, has_voted_departmental FROM users WHERE matric_number = ?";
             $stmt = $this->conn->prepare($query);
-            $stmt->bindParam(':matric_number', $matric_number);
+            $stmt->bind_param('s', $matric_number);
             $stmt->execute();
+            $result = $stmt->get_result();
 
-            if ($stmt->rowCount() > 0) {
-                $user = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($result->num_rows > 0) {
+                $user = $result->fetch_assoc();
 
-                // For demo purposes, password is 'password' for all users
-                if (password_verify($password, '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi')) {
+                // Direct password comparison (no hashing)
+                if ($password === 'password') {
                     Security::preventSessionFixation();
                     $_SESSION['user_id'] = $user['id'];
                     $_SESSION['matric_number'] = $user['matric_number'];
@@ -52,7 +53,7 @@ class Auth {
 
             Security::logSecurityEvent('failed_login', ['matric' => $matric_number]);
             return false;
-        } catch(PDOException $e) {
+        } catch(Exception $e) {
             Security::logSecurityEvent('database_error', ['error' => $e->getMessage()]);
             return false;
         }
@@ -60,15 +61,16 @@ class Auth {
 
     public function adminLogin($username, $password) {
         try {
-            $query = "SELECT id, username, full_name FROM admins WHERE username = :username";
+            $query = "SELECT id, username, full_name FROM admins WHERE username = ?";
             $stmt = $this->conn->prepare($query);
-            $stmt->bindParam(':username', $username);
+            $stmt->bind_param('s', $username);
             $stmt->execute();
+            $result = $stmt->get_result();
 
-            if ($stmt->rowCount() > 0) {
-                $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($result->num_rows > 0) {
+                $admin = $result->fetch_assoc();
 
-                if (password_verify($password, '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi')) {
+                if ($password === 'password') {
                     $_SESSION['admin_id'] = $admin['id'];
                     $_SESSION['admin_username'] = $admin['username'];
                     $_SESSION['admin_name'] = $admin['full_name'];
@@ -76,7 +78,7 @@ class Auth {
                 }
             }
             return false;
-        } catch(PDOException $e) {
+        } catch(Exception $e) {
             return false;
         }
     }

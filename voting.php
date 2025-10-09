@@ -2,6 +2,9 @@
 require_once 'includes/auth.php';
 require_once 'config/database.php';
 
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
 $auth = new Auth();
 if (!$auth->isLoggedIn()) {
     header('Location: index.php');
@@ -24,12 +27,14 @@ if (!$auth->canVoteIn($election_type)) {
 $database = new Database();
 $conn = $database->getConnection();
 
+$el_type = $election_type === 'sug' ? 'SUG' : 'Departmental';
 // Get election type ID
-$electionTypeQuery = "SELECT id FROM election_types WHERE name = :type";
+$electionTypeQuery = "SELECT id FROM election_types WHERE name = ?";
 $electionTypeStmt = $conn->prepare($electionTypeQuery);
-$electionTypeStmt->bindParam(':type', $election_type === 'sug' ? 'SUG' : 'Departmental');
+$electionTypeStmt->bind_param('s', $el_type);
 $electionTypeStmt->execute();
-$electionTypeData = $electionTypeStmt->fetch(PDO::FETCH_ASSOC);
+$result = $electionTypeStmt->get_result();
+$electionTypeData = $result->fetch_assoc();
 
 if (!$electionTypeData) {
     header('Location: election_dashboard.php');
@@ -40,19 +45,19 @@ $election_type_id = $electionTypeData['id'];
 
 // Get candidates for this election type
 if ($election_type === 'sug') {
-    $query = "SELECT * FROM candidates WHERE election_type_id = :election_type_id ORDER BY position, full_name";
+    $query = "SELECT * FROM candidates WHERE election_type_id = ? ORDER BY position, full_name";
     $stmt = $conn->prepare($query);
-    $stmt->bindParam(':election_type_id', $election_type_id);
+    $stmt->bind_param('i', $election_type_id);
 } else {
     // For departmental elections, filter by user's department
-    $query = "SELECT * FROM candidates WHERE election_type_id = :election_type_id AND department = :department ORDER BY position, full_name";
+    $query = "SELECT * FROM candidates WHERE election_type_id = ? AND department = ? ORDER BY position, full_name";
     $stmt = $conn->prepare($query);
-    $stmt->bindParam(':election_type_id', $election_type_id);
-    $stmt->bindParam(':department', $_SESSION['department']);
+    $stmt->bind_param('is', $election_type_id, $_SESSION['department']);
 }
 
 $stmt->execute();
-$candidates = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$result = $stmt->get_result();
+$candidates = $result->fetch_all(MYSQLI_ASSOC);
 
 // Group candidates by position
 $candidatesByPosition = [];

@@ -1,4 +1,6 @@
 <?php
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
 require_once 'includes/auth.php';
 require_once 'config/database.php';
 
@@ -23,12 +25,14 @@ if (empty($election_type)) {
     exit();
 }
 
+$el_type = $election_type === 'sug' ? 'SUG' : 'Departmental';
 // Get election type ID
-$electionTypeQuery = "SELECT id FROM election_types WHERE name = :type";
+$electionTypeQuery = "SELECT id FROM election_types WHERE name = ?";
 $electionTypeStmt = $conn->prepare($electionTypeQuery);
-$electionTypeStmt->bindParam(':type', $election_type === 'sug' ? 'SUG' : 'Departmental');
+$electionTypeStmt->bind_param('s', $el_type);
 $electionTypeStmt->execute();
-$electionTypeData = $electionTypeStmt->fetch(PDO::FETCH_ASSOC);
+$result = $electionTypeStmt->get_result();
+$electionTypeData = $result->fetch_assoc();
 
 if (!$electionTypeData) {
     header('Location: election_dashboard.php');
@@ -43,24 +47,24 @@ if ($election_type === 'sug') {
                      COALESCE(c.vote_count, 0) as total_votes,
                      (SELECT COUNT(*) FROM votes v WHERE v.candidate_id = c.id) as actual_votes
               FROM candidates c
-              WHERE c.election_type_id = :election_type_id
+              WHERE c.election_type_id = ?
               ORDER BY c.position, c.vote_count DESC, c.full_name";
     $stmt = $conn->prepare($query);
-    $stmt->bindParam(':election_type_id', $election_type_id);
+    $stmt->bind_param('i', $election_type_id);
 } else {
     $query = "SELECT c.*,
                      COALESCE(c.vote_count, 0) as total_votes,
                      (SELECT COUNT(*) FROM votes v WHERE v.candidate_id = c.id) as actual_votes
               FROM candidates c
-              WHERE c.election_type_id = :election_type_id AND c.department = :department
+              WHERE c.election_type_id = ? AND c.department = ?
               ORDER BY c.position, c.vote_count DESC, c.full_name";
     $stmt = $conn->prepare($query);
-    $stmt->bindParam(':election_type_id', $election_type_id);
-    $stmt->bindParam(':department', $_SESSION['department']);
+    $stmt->bind_param('is', $election_type_id, $_SESSION['department']);
 }
 
 $stmt->execute();
-$candidates = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$result = $stmt->get_result();
+$candidates = $result->fetch_all(MYSQLI_ASSOC);
 
 // Group by position and calculate percentages
 $resultsByPosition = [];
@@ -95,15 +99,16 @@ if ($election_type === 'sug') {
                            COUNT(*) as total_voters,
                            SUM(CASE WHEN has_voted_departmental = 1 THEN 1 ELSE 0 END) as voted_count
                        FROM users
-                       WHERE department = :department";
+                       WHERE department = ?";
 }
 
 $voterStatsStmt = $conn->prepare($voterStatsQuery);
 if ($election_type === 'departmental') {
-    $voterStatsStmt->bindParam(':department', $_SESSION['department']);
+    $voterStatsStmt->bind_param('s', $_SESSION['department']);
 }
 $voterStatsStmt->execute();
-$voterStats = $voterStatsStmt->fetch(PDO::FETCH_ASSOC);
+$result = $voterStatsStmt->get_result();
+$voterStats = $result->fetch_assoc();
 
 $election_title = $election_type === 'sug' ? 'Student Union Government' : $_SESSION['department'] . ' Department';
 $election_color = $election_type === 'sug' ? 'blue' : 'green';

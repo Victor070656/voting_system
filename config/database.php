@@ -9,9 +9,14 @@ class Database {
     public function getConnection() {
         $this->conn = null;
         try {
-            $this->conn = new PDO("mysql:host=" . $this->host . ";dbname=" . $this->db_name, $this->username, $this->password);
-            $this->conn->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        } catch(PDOException $exception) {
+            $this->conn = new mysqli($this->host, $this->username, $this->password, $this->db_name);
+
+            if ($this->conn->connect_error) {
+                throw new Exception("Connection failed: " . $this->conn->connect_error);
+            }
+
+            $this->conn->set_charset("utf8");
+        } catch(Exception $exception) {
             echo "Connection error: " . $exception->getMessage();
         }
         return $this->conn;
