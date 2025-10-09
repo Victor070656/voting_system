@@ -304,7 +304,14 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                                         </span>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                        <button class="text-red-600 hover:text-red-900">Delete</button>
+                                        <a href="edit_candidate.php?id=<?php echo $candidate['id']; ?>"
+                                           class="text-blue-600 hover:text-blue-900 transition duration-200 mr-4">
+                                            <i class="fas fa-edit mr-1"></i>Edit
+                                        </a>
+                                        <button onclick="deleteCandidate(<?php echo $candidate['id']; ?>, '<?php echo htmlspecialchars($candidate['full_name'], ENT_QUOTES); ?>')"
+                                                class="text-red-600 hover:text-red-900 transition duration-200">
+                                            <i class="fas fa-trash mr-1"></i>Delete
+                                        </button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -368,7 +375,14 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                                         </span>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                                        <button class="text-red-600 hover:text-red-900">Delete</button>
+                                        <a href="edit_user.php?id=<?php echo $user['id']; ?>"
+                                           class="text-blue-600 hover:text-blue-900 transition duration-200 mr-4">
+                                            <i class="fas fa-edit mr-1"></i>Edit
+                                        </a>
+                                        <button onclick="deleteUser(<?php echo $user['id']; ?>, '<?php echo htmlspecialchars($user['full_name'], ENT_QUOTES); ?>', '<?php echo htmlspecialchars($user['matric_number'], ENT_QUOTES); ?>')"
+                                                class="text-red-600 hover:text-red-900 transition duration-200">
+                                            <i class="fas fa-trash mr-1"></i>Delete
+                                        </button>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -418,6 +432,56 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
             const activeTab = document.getElementById('tab-' + tabName);
             activeTab.classList.remove('border-transparent', 'text-gray-500');
             activeTab.classList.add('border-purple-500', 'text-purple-600');
+        }
+
+        function deleteCandidate(candidateId, candidateName) {
+            if (confirm('Are you sure you want to delete candidate "' + candidateName + '"?\n\nThis action cannot be undone.')) {
+                const formData = new FormData();
+                formData.append('candidate_id', candidateId);
+
+                fetch('delete_candidate.php', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    alert('An error occurred while deleting the candidate');
+                    console.error('Error:', error);
+                });
+            }
+        }
+
+        function deleteUser(userId, userName, matricNumber) {
+            if (confirm('Are you sure you want to delete user "' + userName + '" (' + matricNumber + ')?\n\nThis will also delete all their votes and cannot be undone.')) {
+                const formData = new FormData();
+                formData.append('user_id', userId);
+
+                fetch('delete_user.php', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    alert('An error occurred while deleting the user');
+                    console.error('Error:', error);
+                });
+            }
         }
 
     </script>
