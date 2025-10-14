@@ -99,10 +99,10 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                             class="tab-button border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 py-4 px-1 text-sm font-medium">
                         <i class="fas fa-user-friends mr-2"></i>Voters
                     </button>
-                    <button onclick="showTab('results')" id="tab-results"
+                    <a href="results.php" id="tab-results"
                             class="tab-button border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 py-4 px-1 text-sm font-medium">
                         <i class="fas fa-poll mr-2"></i>Results
-                    </button>
+                    </a>
                 </nav>
             </div>
         </div>
@@ -392,24 +392,6 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
             </div>
         </div>
 
-        <div id="content-results" class="tab-content hidden">
-            <div class="bg-white rounded-xl shadow-lg p-6">
-                <h3 class="text-lg font-semibold text-gray-800 mb-4">Election Results</h3>
-                <div class="grid md:grid-cols-2 gap-4">
-                    <a href="../results.php?type=sug" target="_blank" class="inline-flex items-center justify-center px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-200">
-                        <i class="fas fa-university mr-2"></i>View SUG Results
-                    </a>
-                    <a href="../results.php?type=departmental" target="_blank" class="inline-flex items-center justify-center px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition duration-200">
-                        <i class="fas fa-building mr-2"></i>View Departmental Results
-                    </a>
-                </div>
-                <div class="mt-4">
-                    <a href="../election_dashboard.php" target="_blank" class="inline-flex items-center px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition duration-200">
-                        <i class="fas fa-tachometer-alt mr-2"></i>Student Dashboard
-                    </a>
-                </div>
-            </div>
-        </div>
     </div>
 
     <script>
@@ -432,6 +414,28 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
             const activeTab = document.getElementById('tab-' + tabName);
             activeTab.classList.remove('border-transparent', 'text-gray-500');
             activeTab.classList.add('border-purple-500', 'text-purple-600');
+        }
+
+        function showDepartmentResults() {
+            const selector = document.getElementById('departmentSelector');
+            const selectedDept = selector.value;
+            const allDeptResults = document.querySelectorAll('.department-results');
+
+            allDeptResults.forEach(deptResult => {
+                if (selectedDept === '' || deptResult.dataset.department === selectedDept) {
+                    deptResult.style.display = 'block';
+                } else {
+                    deptResult.style.display = 'none';
+                }
+            });
+        }
+
+        function exportResults(electionType) {
+            // This function will export results as CSV
+            alert('Export functionality for ' + electionType + ' results will be implemented. This will download a CSV file with all the results data.');
+
+            // You can implement CSV export here by creating a server-side endpoint
+            // window.location.href = 'export_results.php?type=' + electionType;
         }
 
         function deleteCandidate(candidateId, candidateName) {
