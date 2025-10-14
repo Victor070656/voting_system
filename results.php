@@ -56,10 +56,10 @@ if ($election_type === 'sug') {
                      COALESCE(c.vote_count, 0) as total_votes,
                      (SELECT COUNT(*) FROM votes v WHERE v.candidate_id = c.id) as actual_votes
               FROM candidates c
-              WHERE c.election_type_id = ? AND c.department = ?
+              WHERE c.election_type_id = ? AND c.department = ? AND c.level = ?
               ORDER BY c.position, c.vote_count DESC, c.full_name";
     $stmt = $conn->prepare($query);
-    $stmt->bind_param('is', $election_type_id, $_SESSION['department']);
+    $stmt->bind_param('iss', $election_type_id, $_SESSION['department'], $_SESSION['level']);
 }
 
 $stmt->execute();
@@ -99,23 +99,24 @@ if ($election_type === 'sug') {
                            COUNT(*) as total_voters,
                            SUM(CASE WHEN has_voted_departmental = 1 THEN 1 ELSE 0 END) as voted_count
                        FROM users
-                       WHERE department = ?";
+                       WHERE department = ? AND level = ?";
 }
 
 $voterStatsStmt = $conn->prepare($voterStatsQuery);
 if ($election_type === 'departmental') {
-    $voterStatsStmt->bind_param('s', $_SESSION['department']);
+    $voterStatsStmt->bind_param('ss', $_SESSION['department'], $_SESSION['level']);
 }
 $voterStatsStmt->execute();
 $result = $voterStatsStmt->get_result();
 $voterStats = $result->fetch_assoc();
 
-$election_title = $election_type === 'sug' ? 'Student Union Government' : $_SESSION['department'] . ' Department';
+$election_title = $election_type === 'sug' ? 'Student Union Government' : $_SESSION['department'] . ' - ' . $_SESSION['level'];
 $election_color = $election_type === 'sug' ? 'blue' : 'green';
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -124,7 +125,9 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body class="bg-gradient-to-br from-<?php echo $election_color; ?>-50 to-<?php echo $election_color; ?>-100 min-h-screen">
+
+<body
+    class="bg-gradient-to-br from-<?php echo $election_color; ?>-50 to-<?php echo $election_color; ?>-100 min-h-screen">
     <nav class="bg-white shadow-lg">
         <div class="max-w-7xl mx-auto px-4">
             <div class="flex justify-between items-center py-4">
@@ -137,7 +140,8 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
                         <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
                     </a>
                     <span class="text-gray-600">Welcome, <?php echo htmlspecialchars($_SESSION['full_name']); ?></span>
-                    <a href="logout.php" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition duration-200">
+                    <a href="logout.php"
+                        class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition duration-200">
                         <i class="fas fa-sign-out-alt mr-2"></i>Logout
                     </a>
                 </div>
@@ -153,7 +157,8 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
                         <i class="fas fa-check-circle text-2xl mr-4"></i>
                         <div>
                             <h3 class="font-bold text-lg">Vote Submitted Successfully!</h3>
-                            <p>Thank you for participating in the <?php echo $election_title; ?> election. Your vote has been recorded.</p>
+                            <p>Thank you for participating in the <?php echo $election_title; ?> election. Your vote has
+                                been recorded.</p>
                         </div>
                     </div>
                 </div>
@@ -166,20 +171,24 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
                 <div class="flex items-center justify-between">
                     <div>
                         <h2 class="text-2xl font-bold text-gray-800 flex items-center">
-                            <i class="fas fa-<?php echo $election_type === 'sug' ? 'university' : 'building'; ?> mr-3 text-<?php echo $election_color; ?>-600"></i>
+                            <i
+                                class="fas fa-<?php echo $election_type === 'sug' ? 'university' : 'building'; ?> mr-3 text-<?php echo $election_color; ?>-600"></i>
                             <?php echo $election_title; ?> Election Results
                         </h2>
                         <p class="text-gray-600 mt-2">
                             <?php if ($election_type === 'sug'): ?>
                                 University-wide student union government election results
                             <?php else: ?>
-                                Departmental class representative election results for <?php echo htmlspecialchars($_SESSION['department']); ?>
+                                Departmental class representative election results for
+                                <?php echo htmlspecialchars($_SESSION['department']); ?>
                             <?php endif; ?>
                         </p>
                     </div>
                     <div class="text-right">
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-<?php echo $election_color; ?>-100 text-<?php echo $election_color; ?>-800">
-                            <i class="fas fa-<?php echo $election_type === 'sug' ? 'university' : 'building'; ?> mr-2"></i>
+                        <span
+                            class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-<?php echo $election_color; ?>-100 text-<?php echo $election_color; ?>-800">
+                            <i
+                                class="fas fa-<?php echo $election_type === 'sug' ? 'university' : 'building'; ?> mr-2"></i>
                             <?php echo $election_type === 'sug' ? 'University-wide' : 'Department Only'; ?>
                         </span>
                     </div>
@@ -239,18 +248,22 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
             <?php else: ?>
                 <?php foreach ($resultsByPosition as $position => $positionCandidates): ?>
                     <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
-                        <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b-2 border-<?php echo $election_color; ?>-500 pb-2">
-                            <i class="fas fa-crown mr-3 text-<?php echo $election_color; ?>-600"></i><?php echo htmlspecialchars($position); ?>
+                        <h2
+                            class="text-2xl font-bold text-gray-800 mb-6 border-b-2 border-<?php echo $election_color; ?>-500 pb-2">
+                            <i
+                                class="fas fa-crown mr-3 text-<?php echo $election_color; ?>-600"></i><?php echo htmlspecialchars($position); ?>
                         </h2>
 
                         <div class="grid lg:grid-cols-2 gap-8">
                             <!-- Candidates List -->
                             <div class="space-y-4">
                                 <?php foreach ($positionCandidates as $index => $candidate): ?>
-                                    <div class="bg-gray-50 rounded-lg p-4 <?php echo $index === 0 && $candidate['total_votes'] > 0 ? 'border-l-4 border-' . $election_color . '-500' : ''; ?>">
+                                    <div
+                                        class="bg-gray-50 rounded-lg p-4 <?php echo $index === 0 && $candidate['total_votes'] > 0 ? 'border-l-4 border-' . $election_color . '-500' : ''; ?>">
                                         <div class="flex items-center justify-between">
                                             <div class="flex items-center space-x-4">
-                                                <div class="w-12 h-12 bg-gradient-to-br from-<?php echo $election_color; ?>-500 to-<?php echo $election_color; ?>-600 rounded-full flex items-center justify-center text-white text-lg font-bold">
+                                                <div
+                                                    class="w-12 h-12 bg-gradient-to-br from-<?php echo $election_color; ?>-500 to-<?php echo $election_color; ?>-600 rounded-full flex items-center justify-center text-white text-lg font-bold">
                                                     <?php echo strtoupper(substr($candidate['full_name'], 0, 1)); ?>
                                                 </div>
                                                 <div>
@@ -261,13 +274,17 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
                                                         <?php endif; ?>
                                                     </h3>
                                                     <?php if ($election_type === 'departmental'): ?>
-                                                        <p class="text-sm text-gray-500"><?php echo htmlspecialchars($candidate['department']); ?></p>
+                                                        <p class="text-sm text-gray-500">
+                                                            <?php echo htmlspecialchars($candidate['department']); ?>
+                                                            (<?php echo htmlspecialchars($candidate['level']); ?> Level)</p>
                                                     <?php endif; ?>
-                                                    <p class="text-gray-600 text-sm"><?php echo htmlspecialchars($candidate['manifesto']); ?></p>
+                                                    <p class="text-gray-600 text-sm">
+                                                        <?php echo htmlspecialchars($candidate['manifesto']); ?></p>
                                                 </div>
                                             </div>
                                             <div class="text-right">
-                                                <p class="text-2xl font-bold text-gray-800"><?php echo $candidate['total_votes']; ?></p>
+                                                <p class="text-2xl font-bold text-gray-800"><?php echo $candidate['total_votes']; ?>
+                                                </p>
                                                 <p class="text-sm text-gray-600"><?php echo $candidate['percentage']; ?>%</p>
                                             </div>
                                         </div>
@@ -276,7 +293,7 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
                                         <div class="mt-3">
                                             <div class="bg-gray-200 rounded-full h-2">
                                                 <div class="bg-gradient-to-r from-<?php echo $election_color; ?>-500 to-<?php echo $election_color; ?>-600 h-2 rounded-full transition-all duration-500"
-                                                     style="width: <?php echo $candidate['percentage']; ?>%"></div>
+                                                    style="width: <?php echo $candidate['percentage']; ?>%"></div>
                                             </div>
                                         </div>
                                     </div>
@@ -286,7 +303,8 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
                             <!-- Chart -->
                             <div class="flex items-center justify-center">
                                 <div class="w-full max-w-sm">
-                                    <canvas id="chart_<?php echo strtolower(str_replace([' ', '/'], '_', $position)); ?>"></canvas>
+                                    <canvas
+                                        id="chart_<?php echo strtolower(str_replace([' ', '/'], '_', $position)); ?>"></canvas>
                                 </div>
                             </div>
                         </div>
@@ -295,7 +313,8 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
             <?php endif; ?>
 
             <!-- Auto-refresh notification -->
-            <div class="bg-<?php echo $election_color; ?>-100 border border-<?php echo $election_color; ?>-400 text-<?php echo $election_color; ?>-700 px-6 py-4 rounded-lg mb-8">
+            <div
+                class="bg-<?php echo $election_color; ?>-100 border border-<?php echo $election_color; ?>-400 text-<?php echo $election_color; ?>-700 px-6 py-4 rounded-lg mb-8">
                 <div class="flex items-center">
                     <i class="fas fa-sync-alt mr-3"></i>
                     <p>Results update automatically every 30 seconds. Last updated: <span id="lastUpdated"></span></p>
@@ -306,15 +325,18 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
             <div class="text-center">
                 <div class="inline-flex space-x-4">
                     <?php if ($election_type === 'sug'): ?>
-                        <a href="results.php?type=departmental" class="inline-flex items-center bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition duration-200">
+                        <a href="results.php?type=departmental"
+                            class="inline-flex items-center bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition duration-200">
                             <i class="fas fa-building mr-2"></i>View Department Results
                         </a>
                     <?php else: ?>
-                        <a href="results.php?type=sug" class="inline-flex items-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-200">
+                        <a href="results.php?type=sug"
+                            class="inline-flex items-center bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-200">
                             <i class="fas fa-university mr-2"></i>View SUG Results
                         </a>
                     <?php endif; ?>
-                    <a href="election_dashboard.php" class="inline-flex items-center bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition duration-200">
+                    <a href="election_dashboard.php"
+                        class="inline-flex items-center bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition duration-200">
                         <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
                     </a>
                 </div>
@@ -335,9 +357,11 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
                 {
                     type: 'doughnut',
                     data: {
-                        labels: [<?php echo implode(',', array_map(function($c) { return '"' . htmlspecialchars($c['full_name']) . '"'; }, $positionCandidates)); ?>],
+                        labels: [<?php echo implode(',', array_map(function ($c) {
+                            return '"' . htmlspecialchars($c['full_name']) . '"'; }, $positionCandidates)); ?>],
                         datasets: [{
-                            data: [<?php echo implode(',', array_map(function($c) { return $c['total_votes']; }, $positionCandidates)); ?>],
+                            data: [<?php echo implode(',', array_map(function ($c) {
+                                return $c['total_votes']; }, $positionCandidates)); ?>],
                             backgroundColor: chartColors.slice(0, <?php echo count($positionCandidates); ?>),
                             borderWidth: 2,
                             borderColor: '#ffffff'
@@ -366,9 +390,10 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
         updateTimestamp();
 
         // Auto-refresh every 30 seconds
-        setInterval(function() {
+        setInterval(function () {
             location.reload();
         }, 30000);
     </script>
 </body>
+
 </html>

@@ -53,26 +53,28 @@ $result = $sugStatsStmt->get_result();
 $sugStats = $result->fetch_assoc();
 $sugTurnout = $sugStats['total_voters'] > 0 ? round(($sugStats['voted_count'] / $sugStats['total_voters']) * 100, 1) : 0;
 
-// Get all departments
-$deptQuery = "SELECT DISTINCT department FROM candidates WHERE election_type_id = 2 ORDER BY department";
+// Get all department and level combinations
+$deptQuery = "SELECT DISTINCT department, level FROM candidates WHERE election_type_id = 2 ORDER BY department, level";
 $deptStmt = $conn->prepare($deptQuery);
 $deptStmt->execute();
 $result = $deptStmt->get_result();
-$departments = $result->fetch_all(MYSQLI_ASSOC);
+$deptLevels = $result->fetch_all(MYSQLI_ASSOC);
 
-// Get departmental results for each department
+// Get departmental results for each department-level combination
 $departmentalResults = [];
-foreach ($departments as $dept) {
-    $department = $dept['department'];
+foreach ($deptLevels as $deptLevel) {
+    $department = $deptLevel['department'];
+    $level = $deptLevel['level'];
+    $key = $department . ' - ' . $level;
 
     // Get departmental candidates
     $deptCandidatesQuery = "SELECT c.*,
                              (SELECT COUNT(*) FROM votes v WHERE v.candidate_id = c.id) as actual_votes
                              FROM candidates c
-                             WHERE c.election_type_id = 2 AND c.department = ?
+                             WHERE c.election_type_id = 2 AND c.department = ? AND c.level = ?
                              ORDER BY c.position, c.vote_count DESC, c.full_name";
     $deptCandidatesStmt = $conn->prepare($deptCandidatesQuery);
-    $deptCandidatesStmt->bind_param('s', $department);
+    $deptCandidatesStmt->bind_param('ss', $department, $level);
     $deptCandidatesStmt->execute();
     $result = $deptCandidatesStmt->get_result();
     $deptCandidates = $result->fetch_all(MYSQLI_ASSOC);
@@ -97,23 +99,25 @@ foreach ($departments as $dept) {
         $deptResultsByPosition[$position][] = $candidate;
     }
 
-    // Get department voting statistics
+    // Get level voting statistics
     $deptStatsQuery = "SELECT
                          COUNT(*) as total_voters,
                          SUM(CASE WHEN has_voted_departmental = 1 THEN 1 ELSE 0 END) as voted_count
                      FROM users
-                     WHERE department = ?";
+                     WHERE department = ? AND level = ?";
     $deptStatsStmt = $conn->prepare($deptStatsQuery);
-    $deptStatsStmt->bind_param('s', $department);
+    $deptStatsStmt->bind_param('ss', $department, $level);
     $deptStatsStmt->execute();
     $result = $deptStatsStmt->get_result();
     $deptStats = $result->fetch_assoc();
     $deptTurnout = $deptStats['total_voters'] > 0 ? round(($deptStats['voted_count'] / $deptStats['total_voters']) * 100, 1) : 0;
 
-    $departmentalResults[$department] = [
+    $departmentalResults[$key] = [
         'results' => $deptResultsByPosition,
         'stats' => $deptStats,
-        'turnout' => $deptTurnout
+        'turnout' => $deptTurnout,
+        'department' => $department,
+        'level' => $level
     ];
 }
 ?>
@@ -285,40 +289,40 @@ foreach ($departments as $dept) {
             <?php endif; ?>
         </div>
 
-        <!-- Departmental Results Section -->
+        <!-- Level-Based Results Section -->
         <div class="bg-white rounded-xl shadow-lg p-6">
             <div class="flex items-center justify-between mb-6">
                 <h3 class="text-2xl font-bold text-gray-800">
-                    <i class="fas fa-building mr-2 text-green-600"></i>Departmental Election Results
+                    <i class="fas fa-building mr-2 text-green-600"></i>Level-Based Election Results
                 </h3>
                 <button onclick="exportResults('departmental')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition duration-200">
-                    <i class="fas fa-download mr-2"></i>Export Dept Results
+                    <i class="fas fa-download mr-2"></i>Export Level Results
                 </button>
             </div>
 
-            <?php if (empty($departments)): ?>
+            <?php if (empty($deptLevels)): ?>
                 <div class="text-center py-8">
                     <i class="fas fa-info-circle text-4xl text-gray-400 mb-4"></i>
-                    <p class="text-gray-500">No departmental results available yet.</p>
+                    <p class="text-gray-500">No level-based election results available yet.</p>
                 </div>
             <?php else: ?>
                 <!-- Department Selector -->
                 <div class="mb-6">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Department</label>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Filter by Department/Level</label>
                     <select id="departmentSelector" onchange="showDepartmentResults()" class="w-full md:w-64 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
-                        <option value="">-- All Departments --</option>
-                        <?php foreach ($departments as $dept): ?>
-                            <option value="<?php echo htmlspecialchars($dept['department']); ?>">
-                                <?php echo htmlspecialchars($dept['department']); ?>
+                        <option value="">-- All Levels --</option>
+                        <?php foreach ($deptLevels as $dl): ?>
+                            <option value="<?php echo htmlspecialchars($dl['department'] . ' - ' . $dl['level']); ?>">
+                                <?php echo htmlspecialchars($dl['department'] . ' - ' . $dl['level']); ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
                 </div>
 
-                <?php foreach ($departmentalResults as $department => $deptData): ?>
-                    <div class="department-results mb-8 pb-8 border-b border-gray-200 last:border-b-0" data-department="<?php echo htmlspecialchars($department); ?>">
+                <?php foreach ($departmentalResults as $key => $deptData): ?>
+                    <div class="department-results mb-8 pb-8 border-b border-gray-200 last:border-b-0" data-department="<?php echo htmlspecialchars($key); ?>">
                         <h4 class="text-xl font-bold text-gray-800 mb-4">
-                            <i class="fas fa-graduation-cap mr-2 text-green-600"></i><?php echo htmlspecialchars($department); ?>
+                            <i class="fas fa-graduation-cap mr-2 text-green-600"></i><?php echo htmlspecialchars($deptData['department']); ?> - <?php echo htmlspecialchars($deptData['level']); ?>
                         </h4>
 
                         <!-- Department Statistics -->
@@ -459,9 +463,8 @@ foreach ($departments as $dept) {
         }
 
         function exportResults(electionType) {
-            alert('Export functionality for ' + electionType + ' results will be implemented. This will download a CSV file with all the results data.');
-            // You can implement CSV export here by creating a server-side endpoint
-            // window.location.href = 'export_results.php?type=' + electionType;
+            // Redirect to export script
+            window.location.href = 'export_results.php?type=' + electionType;
         }
 
         // Update timestamp

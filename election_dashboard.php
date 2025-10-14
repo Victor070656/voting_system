@@ -96,15 +96,15 @@ $electionTypes = $result->fetch_all(MYSQLI_ASSOC);
                     <div class="bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl p-6 text-white">
                         <div class="flex items-center justify-between mb-4">
                             <div>
-                                <h3 class="text-xl font-bold">Departmental Elections</h3>
-                                <p class="text-green-100"><?php echo htmlspecialchars($_SESSION['department']); ?> Department</p>
+                                <h3 class="text-xl font-bold">Level Elections</h3>
+                                <p class="text-green-100"><?php echo htmlspecialchars($_SESSION['department']); ?> - <?php echo htmlspecialchars($_SESSION['level']); ?></p>
                             </div>
                             <i class="fas fa-building text-3xl text-green-200"></i>
                         </div>
 
                         <div class="space-y-2 mb-6">
                             <p class="text-sm"><strong>Positions:</strong> Class Representative, Assistant Class Rep</p>
-                            <p class="text-sm"><strong>Scope:</strong> <?php echo htmlspecialchars($_SESSION['department']); ?> students only</p>
+                            <p class="text-sm"><strong>Scope:</strong> <?php echo htmlspecialchars($_SESSION['department']); ?> (<?php echo htmlspecialchars($_SESSION['level']); ?>) students only</p>
                             <p class="text-sm">
                                 <strong>Status:</strong>
                                 <?php if ($auth->hasVoted('departmental')): ?>
@@ -118,12 +118,12 @@ $electionTypes = $result->fetch_all(MYSQLI_ASSOC);
                         <?php if ($auth->canVoteIn('departmental')): ?>
                             <a href="voting.php?type=departmental"
                                class="inline-flex items-center bg-white text-green-600 px-4 py-2 rounded-lg hover:bg-green-50 transition duration-200 font-medium">
-                                <i class="fas fa-vote-yea mr-2"></i>Vote in Department Election
+                                <i class="fas fa-vote-yea mr-2"></i>Vote in Level Election
                             </a>
                         <?php else: ?>
                             <a href="results.php?type=departmental"
                                class="inline-flex items-center bg-green-200 text-green-800 px-4 py-2 rounded-lg hover:bg-green-300 transition duration-200 font-medium">
-                                <i class="fas fa-chart-bar mr-2"></i>View Department Results
+                                <i class="fas fa-chart-bar mr-2"></i>View Level Results
                             </a>
                         <?php endif; ?>
                     </div>
@@ -148,7 +148,7 @@ $electionTypes = $result->fetch_all(MYSQLI_ASSOC);
                             <?php endif; ?>
                         </div>
                         <div class="flex items-center justify-between">
-                            <span class="text-gray-600">Department Election:</span>
+                            <span class="text-gray-600">Level Election:</span>
                             <?php if ($auth->hasVoted('departmental')): ?>
                                 <span class="flex items-center text-green-600">
                                     <i class="fas fa-check-circle mr-1"></i>Completed

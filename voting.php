@@ -49,10 +49,10 @@ if ($election_type === 'sug') {
     $stmt = $conn->prepare($query);
     $stmt->bind_param('i', $election_type_id);
 } else {
-    // For departmental elections, filter by user's department
-    $query = "SELECT * FROM candidates WHERE election_type_id = ? AND department = ? ORDER BY position, full_name";
+    // For departmental elections, filter by user's department AND level
+    $query = "SELECT * FROM candidates WHERE election_type_id = ? AND department = ? AND level = ? ORDER BY position, full_name";
     $stmt = $conn->prepare($query);
-    $stmt->bind_param('is', $election_type_id, $_SESSION['department']);
+    $stmt->bind_param('iss', $election_type_id, $_SESSION['department'], $_SESSION['level']);
 }
 
 $stmt->execute();
@@ -65,7 +65,7 @@ foreach ($candidates as $candidate) {
     $candidatesByPosition[$candidate['position']][] = $candidate;
 }
 
-$election_title = $election_type === 'sug' ? 'Student Union Government' : $_SESSION['department'] . ' Department';
+$election_title = $election_type === 'sug' ? 'Student Union Government' : $_SESSION['department'] . ' - ' . $_SESSION['level'];
 $election_color = $election_type === 'sug' ? 'blue' : 'green';
 ?>
 
@@ -111,14 +111,14 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
                             <?php if ($election_type === 'sug'): ?>
                                 Select candidates for the Student Union Government positions. These representatives will serve all students.
                             <?php else: ?>
-                                Select representatives for your <?php echo htmlspecialchars($_SESSION['department']); ?> department.
+                                Select representatives for your <?php echo htmlspecialchars($_SESSION['department']); ?> (<?php echo htmlspecialchars($_SESSION['level']); ?>) class.
                             <?php endif; ?>
                         </p>
                     </div>
                     <div class="text-right">
                         <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-<?php echo $election_color; ?>-100 text-<?php echo $election_color; ?>-800">
                             <i class="fas fa-<?php echo $election_type === 'sug' ? 'university' : 'building'; ?> mr-2"></i>
-                            <?php echo $election_type === 'sug' ? 'University-wide' : 'Department Only'; ?>
+                            <?php echo $election_type === 'sug' ? 'University-wide' : htmlspecialchars($_SESSION['level']) . ' Only'; ?>
                         </span>
                     </div>
                 </div>
@@ -162,7 +162,7 @@ $election_color = $election_type === 'sug' ? 'blue' : 'green';
                                                         </h4>
                                                         <?php if ($election_type === 'departmental'): ?>
                                                             <p class="text-sm text-gray-500 mb-2">
-                                                                <?php echo htmlspecialchars($candidate['department']); ?>
+                                                                <?php echo htmlspecialchars($candidate['department']); ?> - <?php echo htmlspecialchars($candidate['level']); ?>
                                                             </p>
                                                         <?php endif; ?>
                                                         <p class="text-gray-600 mt-2">

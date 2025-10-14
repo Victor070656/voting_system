@@ -269,6 +269,7 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Election Type</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Level</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Votes</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                             </tr>
@@ -297,6 +298,9 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                         <?php echo $candidate['department'] ? htmlspecialchars($candidate['department']) : 'N/A'; ?>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <?php echo $candidate['level'] ? htmlspecialchars($candidate['level']) : 'N/A'; ?>
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                         <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
@@ -414,28 +418,6 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
             const activeTab = document.getElementById('tab-' + tabName);
             activeTab.classList.remove('border-transparent', 'text-gray-500');
             activeTab.classList.add('border-purple-500', 'text-purple-600');
-        }
-
-        function showDepartmentResults() {
-            const selector = document.getElementById('departmentSelector');
-            const selectedDept = selector.value;
-            const allDeptResults = document.querySelectorAll('.department-results');
-
-            allDeptResults.forEach(deptResult => {
-                if (selectedDept === '' || deptResult.dataset.department === selectedDept) {
-                    deptResult.style.display = 'block';
-                } else {
-                    deptResult.style.display = 'none';
-                }
-            });
-        }
-
-        function exportResults(electionType) {
-            // This function will export results as CSV
-            alert('Export functionality for ' + electionType + ' results will be implemented. This will download a CSV file with all the results data.');
-
-            // You can implement CSV export here by creating a server-side endpoint
-            // window.location.href = 'export_results.php?type=' + electionType;
         }
 
         function deleteCandidate(candidateId, candidateName) {
